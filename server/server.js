@@ -1,4 +1,4 @@
-// CivicBridge AI - backend server
+// CivicBridge AI - backend server (v2: duplicate merging + citizen feedback)
 // Run with:  node server.js   (from inside the server folder)
 
 require("dotenv").config();
@@ -34,6 +34,10 @@ const complaintSchema = new mongoose.Schema(
     needsReview: Boolean,         // true if the AI was unsure
     location: { lat: Number, lng: Number },
     status: { type: String, default: "Submitted" },
+    reportCount: { type: Number, default: 1 },            // how many citizens reported this
+    reporters: [{ name: String, phone: String, text: String, at: Date }],
+    feedback: { type: String, default: null },            // "confirmed" or "reopened"
+    reopenCount: { type: Number, default: 0 },
   },
   { timestamps: true }
 );
@@ -49,10 +53,25 @@ const DEPARTMENTS = {
   other: "General Grievance Cell",
 };
 
+// Two complaints of the same category closer than this are treated as the same problem
+const DUPLICATE_RADIUS_METERS = 200;
+
+// Distance between two GPS points in metres (haversine formula)
+function distanceMeters(a, b) {
+  const R = 6371000;
+  const toRad = (d) => (d * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
 // ---------- 3. Gemini AI ----------
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 // If Google renames models, change GEMINI_MODEL in .env (check aistudio.google.com)
-const MODEL_NAME = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const MODEL_NAME = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
 async function classifyComplaint(text, photo) {
   const model = genAI.getGenerativeModel({
@@ -102,8 +121,29 @@ app.post("/api/complaints", upload.single("photo"), async (req, res) => {
     }
 
     const category = DEPARTMENTS[ai.category] ? ai.category : "other";
-    const count = await Complaint.countDocuments();
+    const location = { lat: Number(lat) || null, lng: Number(lng) || null };
 
+    // --- Duplicate merging (Civic Priority Intelligence) ---
+    // Same category + still open + within 200 m  ->  add this report to the existing complaint
+    if (location.lat && location.lng && category !== "other") {
+      const openSameCategory = await Complaint.find({
+        category,
+        status: { $ne: "Resolved" },
+        "location.lat": { $ne: null },
+      });
+      const existing = openSameCategory.find(
+        (c) => distanceMeters(location, c.location) <= DUPLICATE_RADIUS_METERS
+      );
+      if (existing) {
+        existing.reportCount = (existing.reportCount || 1) + 1;
+        existing.reporters.push({ name, phone, text, at: new Date() });
+        if (existing.reportCount >= 3) existing.urgency = "high"; // many reports = more urgent
+        await existing.save();
+        return res.status(200).json({ duplicate: true, ...existing.toObject() });
+      }
+    }
+
+    const count = await Complaint.countDocuments();
     const complaint = await Complaint.create({
       complaintId: "CB" + (1001 + count),
       name,
@@ -114,10 +154,11 @@ app.post("/api/complaints", upload.single("photo"), async (req, res) => {
       urgency: ai.urgency,
       department: DEPARTMENTS[category],
       needsReview: (ai.confidence || 0) < 0.7,
-      location: { lat: Number(lat) || null, lng: Number(lng) || null },
+      location,
+      reporters: [{ name, phone, text, at: new Date() }],
     });
 
-    res.status(201).json(complaint);
+    res.status(201).json({ duplicate: false, ...complaint.toObject() });
   } catch (err) {
     console.log(err);
     res.status(500).json({ error: "Something went wrong. Please try again." });
@@ -143,12 +184,32 @@ app.patch("/api/complaints/:id/status", async (req, res) => {
   if (!allowed.includes(req.body.status)) {
     return res.status(400).json({ error: "Status must be one of: " + allowed.join(", ") });
   }
+  const update = { status: req.body.status };
+  if (req.body.status === "Resolved") update.feedback = null; // wait for the citizen's answer
   const complaint = await Complaint.findOneAndUpdate(
     { complaintId: req.params.id },
-    { status: req.body.status },
+    update,
     { new: true }
   );
   if (!complaint) return res.status(404).json({ error: "Complaint not found" });
+  res.json(complaint);
+});
+
+// Citizen feedback after "Resolved": { fixed: true }  or  { fixed: false }
+app.post("/api/complaints/:id/feedback", async (req, res) => {
+  const complaint = await Complaint.findOne({ complaintId: req.params.id });
+  if (!complaint) return res.status(404).json({ error: "Complaint not found" });
+  if (complaint.status !== "Resolved") {
+    return res.status(400).json({ error: "Feedback can be given only after the complaint is resolved." });
+  }
+  if (req.body.fixed === true) {
+    complaint.feedback = "confirmed";
+  } else {
+    complaint.feedback = "reopened";       // citizen says it is NOT fixed
+    complaint.status = "In Progress";      // back to the department
+    complaint.reopenCount = (complaint.reopenCount || 0) + 1;
+  }
+  await complaint.save();
   res.json(complaint);
 });
 
