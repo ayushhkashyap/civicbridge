@@ -1,0 +1,48 @@
+/* CivicBridge AI styles - put this in client/src/App.css */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #F8F6FB; color: #241A4A; }
+.app { min-height: 100vh; }
+
+.topbar { background: #241A4A; color: #F8F6FB; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.topbar h1 { margin: 0; font-size: 22px; }
+.topbar nav { display: flex; gap: 8px; }
+.topbar nav button { background: transparent; color: #CFC8E6; border: 1px solid #6A4BC4; }
+.topbar nav button.active { background: #F4A62A; color: #241A4A; border-color: #F4A62A; }
+
+main { padding: 24px; display: flex; justify-content: center; }
+.card { background: #FFFEFC; border: 1px solid #E4DEF2; border-radius: 16px; padding: 24px; width: 100%; max-width: 640px; }
+.card.wide { max-width: 1100px; }
+h2 { margin-top: 0; }
+.muted { color: #6B6582; font-size: 14px; }
+
+form { display: flex; flex-direction: column; gap: 14px; }
+label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; flex: 1; }
+input, textarea, select { font: inherit; padding: 10px; border: 1px solid #CFC8E6; border-radius: 8px; background: #fff; }
+.row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.row.between { justify-content: space-between; align-items: center; }
+.row input { flex: 1; }
+
+button { font: inherit; font-weight: 600; padding: 10px 18px; border-radius: 8px; border: none; background: #6A4BC4; color: #fff; cursor: pointer; }
+button:disabled { opacity: 0.6; cursor: wait; }
+button.secondary { background: #EEE9F8; color: #241A4A; }
+
+.error { color: #A32D2D; font-weight: 600; }
+.result { margin-top: 20px; background: #EEE9F8; border-radius: 12px; padding: 16px; }
+.result h3 { margin-top: 0; }
+
+.steps { display: flex; gap: 8px; flex-wrap: wrap; }
+.step { padding: 8px 14px; border-radius: 999px; background: #fff; border: 1px solid #CFC8E6; color: #6B6582; }
+.step.done { background: #6A4BC4; color: #fff; border-color: #6A4BC4; }
+
+.stats { display: flex; gap: 12px; margin: 16px 0; }
+.stats div { flex: 1; background: #EEE9F8; border-radius: 12px; padding: 12px; text-align: center; }
+.stats b { display: block; font-size: 28px; color: #6A4BC4; }
+.stats span { font-size: 13px; color: #6B6582; }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; background: #241A4A; color: #F8F6FB; padding: 10px; }
+td { padding: 10px; border-bottom: 1px solid #E4DEF2; vertical-align: top; }
+.badge { display: inline-block; margin-left: 6px; background: #F4A62A; color: #241A4A; font-size: 11px; padding: 2px 6px; border-radius: 6px; }
+.urg-high { color: #A32D2D; font-weight: 700; }
+.urg-medium { color: #854F0B; font-weight: 600; }
+.urg-low { color: #3B6D11; }
