@@ -7,7 +7,8 @@ import { MapContainer, TileLayer, CircleMarker, Popup } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import "./App.css";
 
-const API = "http://localhost:5000";
+// Server address: from VITE_API_URL when online, localhost while developing
+const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const URGENCY_SCORE = { high: 3, medium: 2, low: 1 };
 const URGENCY_COLOR = { high: "#D9342B", medium: "#E08A00", low: "#2E8B3E" };
 const CATEGORIES = ["garbage", "road", "streetlight", "water", "drainage", "other"];

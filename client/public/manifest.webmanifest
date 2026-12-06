@@ -1,0 +1,15 @@
+{
+  "name": "CivicBridge AI",
+  "short_name": "CivicBridge",
+  "description": "Report civic problems in your own language and track them until they are fixed.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F4FA",
+  "theme_color": "#241A4A",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
